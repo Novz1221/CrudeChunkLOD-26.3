@@ -52,12 +52,16 @@ jobs:
               echo "=== $c ==="
               javap -p -cp "$MC_JAR" "$c"
             done
-            echo "=== LevelRenderer.compileSections bytecode ==="
-            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | sed -n '/private void compileSections/,/private void scheduleTranslucentSectionResort/p' | head -180
-            echo "=== RenderSection.setSectionNode bytecode ==="
-            javap -p -c -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' | sed -n '/public void setSectionNode/,/public net.minecraft.client.renderer.chunk.SectionMesh getSectionMesh/p'
-            echo "=== ClientChunkCache.replaceWithPacketData signature ==="
-            javap -p -cp "$MC_JAR" net.minecraft.client.multiplayer.ClientChunkCache | grep replaceWithPacketData
+            echo "=== LevelRenderer dirty/section methods ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -iE 'dirty|section|viewArea|levelRenderState'
+            echo "=== ViewArea ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.ViewArea
+            echo "=== RenderRegionCache ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.chunk.RenderRegionCache
+            echo "=== SectionUpdateRenderState ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.state.level.SectionUpdateRenderState
+            echo "=== LevelRenderState sectionUpdateRenderStates ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.state.level.LevelRenderState | grep -i 'sectionUpdate\|dirty'
           fi
 
       - name: Upload mod jar
