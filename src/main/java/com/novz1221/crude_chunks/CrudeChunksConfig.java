@@ -25,6 +25,15 @@ public class CrudeChunksConfig {
     /** Voxel downsample factor (4 = 4x4x4 blocks per coarse cube). Must be a power of two > 1. */
     public int voxelSize = 4;
 
+    /** Pixelate block textures directly in the atlas (works with Sodium and vanilla). */
+    public boolean pixelateBlocks = true;
+
+    /** Resolution of each block face texture: 1 = single 1x1 pixel color, 16 = original. */
+    public int blockTextureResolution = 1;
+
+    /** Apply pixelation only to block/* sprites, leaving items/particles untouched. */
+    public boolean pixelateOnlyBlocks = true;
+
     public static CrudeChunksConfig getInstance() {
         if (instance == null) {
             instance = load();
@@ -69,5 +78,9 @@ public class CrudeChunksConfig {
 
     public int getCellShift() {
         return Integer.numberOfTrailingZeros(voxelSize);
+    }
+
+    public int getTextureResolution() {
+        return Math.max(1, Math.min(16, blockTextureResolution));
     }
 }

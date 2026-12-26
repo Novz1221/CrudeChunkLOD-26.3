@@ -7,7 +7,8 @@
     "RenderSectionLifecycleMixin",
     "SectionCompileTaskMixin",
     "RenderSectionRegionMixin",
-    "LevelRendererLodMixin"
+    "LevelRendererLodMixin",
+    "SpriteContentsPixelationMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -27,25 +27,19 @@ jobs:
       - name: Build
         run: ./gradlew build --stacktrace
 
-      - name: Inspect SpriteContents constructors
-        if: always()
+      - name: Verify jar contents
         shell: bash
         run: |
-          set +e
-          MC_JAR=$(find "$HOME/.gradle/caches/fabric-loom" -name 'minecraft-merged-deobf-26.3.jar' 2>/dev/null | head -n1)
-          echo "MC_JAR=$MC_JAR"
-          javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.texture.SpriteContents | sed -n '/public net.minecraft.client.renderer.texture.SpriteContents(/,/public void increaseMipLevel/p' | head -110
-          echo "=== SpriteLoader ==="
-          javap -p -cp "$MC_JAR" net.minecraft.client.renderer.texture.SpriteLoader | head -30
-
-      - name: Verify jar
-        if: always()
-        shell: bash
-        run: |
-          set +e
+          set -euo pipefail
           JAR=$(find build/libs -name '*.jar' -not -name '*-sources.jar' | head -n1)
+          if [ -z "$JAR" ]; then
+            echo "::error::No mod jar was produced"
+            exit 1
+          fi
           echo "Built artifact: $JAR"
-          [ -n "$JAR" ] && unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json'
+          unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json|SpriteContentsPixelationMixin\.class|RenderSectionRegionMixin\.class|SectionCompileTaskMixin\.class|LevelRendererLodMixin\.class|RenderSectionLifecycleMixin\.class'
+          echo "fabric.mod.json:"
+          unzip -p "$JAR" fabric.mod.json
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
