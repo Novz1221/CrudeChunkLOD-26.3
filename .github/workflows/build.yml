@@ -1,4 +1,4 @@
-# Build the Minecraft 26.3 Fabric port on GitHub Actions (no local build needed).
+# Build the Minecraft 26.3 Fabric mod on GitHub Actions (no local build needed).
 name: build (26.3-fabric)
 
 on: [push, pull_request, workflow_dispatch]
@@ -27,22 +27,19 @@ jobs:
       - name: Build
         run: ./gradlew build --stacktrace
 
-      - name: Verify jar and mixin targets
-        if: always()
+      - name: Verify jar contents
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           JAR=$(find build/libs -name '*.jar' -not -name '*-sources.jar' | head -n1)
-          echo "Built artifact: $JAR"
-          [ -n "$JAR" ] && unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json|RenderSectionRegionMixin\.class|SectionCompileTaskMixin\.class|LevelRendererLodMixin\.class'
-          MC_JAR=$(find "$HOME/.gradle/caches/fabric-loom" -name 'minecraft-merged-deobf-26.3.jar' 2>/dev/null | head -n1)
-          echo "MC_JAR=$MC_JAR"
-          if [ -n "$MC_JAR" ]; then
-            echo "=== compileSections callers in LevelRenderer ==="
-            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -B10 -A3 'compileSections:(' | head -50
-            echo "=== SectionUpdateTracker$SectionDirtyState ==="
-            javap -p -c -cp "$MC_JAR" 'net.minecraft.client.SectionUpdateTracker$SectionDirtyState' | grep -B12 -A6 'setSectionNode' | head -60
+          if [ -z "$JAR" ]; then
+            echo "::error::No mod jar was produced"
+            exit 1
           fi
+          echo "Built artifact: $JAR"
+          unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json|RenderSectionRegionMixin\.class|SectionCompileTaskMixin\.class|LevelRendererLodMixin\.class|RenderSectionLifecycleMixin\.class'
+          echo "fabric.mod.json:"
+          unzip -p "$JAR" fabric.mod.json
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4

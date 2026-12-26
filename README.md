@@ -1,31 +1,43 @@
-# LazyChunks — Minecraft 26.3 Fabric Port
+# CrudeChunkLOD — Minecraft 26.3 Fabric (Android-friendly)
 
-Unofficial port of [rizen211/lazychunks-fabric](https://github.com/rizen211/lazychunks-fabric) to **Minecraft 26.3 (Fabric, Java 25)**.
+Saat chunk baru load / teleport / pindah dimensi, section langsung dirender sebagai **voxel downsample 4×4×4 bertekstur vanilla** ("burik", blok besar kotak-kotak), lalu otomatis kembali ke mesh full-detail setelah beberapa detik.
 
-Reduces stutters by spreading chunk loading across multiple frames with an adaptive, FPS-based processing budget.
+Tidak memakai Distance Horizon, tidak ada native library, dan tidak memakai API Sodium/Iris — murni Java + Fabric Mixin, jadi kompatibel dengan Android (Mojo / PojavLauncher, OpenGL ES).
 
-## What changed for 26.3
+## Cara kerja
 
-- **Toolchain:** Minecraft 26.3 ships unobfuscated, so Loom runs without mappings/remapping; Java 25, Gradle 9.7.1, Fabric Loader 0.19.5, Mixin compatibility level `JAVA_25`.
-- **Packet scheduling:** `PacketUtils.ensureRunningOnSameThread` no longer posts runnables to `BlockableEventLoop`; in 26.3 packets are queued in `PacketProcessor.packetsToBeHandled`. `PacketProcessorMixin` redirects client packet scheduling back onto Minecraft's event loop as `PacketRunnable`, preserving the original weighted chunk throttling.
-- **F3 debug overlay:** `DebugScreenOverlay.getSystemInformation` was replaced by 26.3's modular debug entries. `LazyChunksDebugEntry` is registered through `DebugScreenEntries` and enabled by default via `DebugScreenEntryList`.
-- **Dimension key:** `Level.dimension()` now returns `ResourceKey<Level>`; `identifier()` is used for teleport detection.
+- `RenderSectionLifecycleMixin`: menandai setiap `RenderSection` yang baru diberi `sectionNode` (chunk load, perluasan view distance, teleport, pindah dimensi) dengan waktu kedaluwarsa.
+- `SectionCompileTaskMixin`: mengaktifkan mode downsample hanya pada thread kompilasi section yang masih dalam jendela "burik".
+- `RenderSectionRegionMixin`: membaca blok per sel 4×4×4 (blok non-air paling atas sebagai wakil), sehingga **vanilla `SectionCompiler`, `ModelBlockRenderer`, `FluidRenderer`, dan texture atlas** yang membuat mesh-nya — tekstur blok asli tetap dipakai, tanpa shader/GL kustom.
+- `LevelRendererLodMixin`: saat waktu habis, memasukkan `SectionUpdateRenderState` baru dengan `RenderSectionRegion` segar agar vanilla mengompilasi ulang mesh full-detail.
+
+## Konfigurasi
+
+File `config/crude_chunks.json` (dibuat otomatis):
+
+```json
+{
+  "enabled": true,
+  "crudeDurationSeconds": 3.0,
+  "teleportDurationSeconds": 5.0,
+  "voxelSize": 4
+}
+```
+
+- `crudeDurationSeconds`: lama chunk baru tampil kasar (detik).
+- `teleportDurationSeconds`: lama tambahan saat teleport / pindah dimensi.
+- `voxelSize`: ukuran sel voxel (2–8, default 4 = 4×4×4 blok per kubus kasar).
 
 ## Build
 
-Everything builds on GitHub Actions (JDK 25 + Gradle wrapper):
+Semua build dijalankan di GitHub Actions (JDK 25 + Gradle 9.7.1 + Fabric Loom 1.18.2):
 
 ```bash
 ./gradlew build
 ```
 
-Artifacts: `build/libs/lazy_chunks-*.jar` (also available from the Actions run and GitHub Releases).
+Hasil: `build/libs/crude_chunks-*.jar`.
 
-## Config
+## Catatan
 
-Generated at `config/lazy_chunks.json` with the same options as the original mod (`lazyChunkLoadingEnabled`, `targetFps`, `fpsThreshold`, `baseWeightPerFrame`, `maxFrameTimePercent`, `proactiveThrottling`, `teleportProtection`, `minimumBudget`).
-
-## Credits & License
-
-- Original mod by **rizen211** — https://github.com/rizen211/lazychunks-fabric
-- Licensed under **LGPL-3.0** (see [LICENSE](LICENSE)).
+Ini adalah mod independen baru, bukan port dari mod lain. Lisensi: LGPL-3.0 (lihat [LICENSE](LICENSE)).
