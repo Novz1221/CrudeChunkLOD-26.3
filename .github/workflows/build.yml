@@ -52,10 +52,12 @@ jobs:
               echo "=== $c ==="
               javap -p -cp "$MC_JAR" "$c"
             done
-            echo "=== LevelRenderer fields ==="
-            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -E 'RenderRegionCache|ClientLevel|level;|levelRenderState|viewArea'
-            echo "=== RenderSection constructor bytecode ==="
-            javap -p -c -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' | sed -n '/public net.minecraft.client.renderer.chunk.SectionRenderDispatcher\$RenderSection(/,/public float getVisibility/p' | head -60
+            echo "=== LevelRenderer fields (all) ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -E '  (private|public|protected)' | grep -v '(' | head -60
+            echo "=== LevelRenderer.createRegion callers ==="
+            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -B12 -A6 'createRegion\|RenderRegionCache' | head -60
+            echo "=== LevelRenderState ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.state.level.LevelRenderState | grep -E '  (private|public|protected)' | grep -v '(' | head -40
           fi
 
       - name: Upload mod jar
