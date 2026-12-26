@@ -37,14 +37,19 @@ jobs:
           if [ -n "$MC_JAR" ]; then
             echo "=== chunk renderer classes ==="
             jar tf "$MC_JAR" | grep -E '^net/minecraft/client/renderer/chunk/|^net/minecraft/client/renderer/Chunk|ClientChunk' | sort
-            echo "=== ChunkRenderDispatcher ==="
-            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderDispatcher'
-            echo "=== ChunkRenderDispatcher$RenderChunk ==="
-            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderDispatcher$RenderChunk'
-            echo "=== ChunkRenderRebuildTask ==="
-            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderRebuildTask'
-            echo "=== LevelRenderer chunk methods ==="
-            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -iE 'chunk|section|rebuild|renderLevel'
+            for c in \
+              'net.minecraft.client.renderer.chunk.SectionCompiler' \
+              'net.minecraft.client.renderer.chunk.SectionCompiler$Results' \
+              'net.minecraft.client.renderer.chunk.SectionRenderDispatcher' \
+              'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' \
+              'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$CompileTask' \
+              'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$SectionTask' \
+              'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$SectionTask$SectionTaskResult' \
+              'net.minecraft.client.renderer.chunk.ChunkSectionLayer' \
+              'net.minecraft.client.multiplayer.ClientChunkCache'; do
+              echo "=== $c ==="
+              javap -p -cp "$MC_JAR" "$c"
+            done
           fi
 
       - name: Upload mod jar
