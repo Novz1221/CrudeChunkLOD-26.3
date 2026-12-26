@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "crude_chunks",
+	"version": "${version}",
+	"name": "CrudeChunkLOD",
+	"description": "Temporarily renders newly loaded chunks as coarse 4x4x4 voxel-downsampled geometry with vanilla textures, then restores full detail",
+	"authors": [
+		"Novz1221"
+	],
+	"contact": {
+		"sources": "https://github.com/Novz1221/CrudeChunkLOD-26.3",
+		"issues": "https://github.com/Novz1221/CrudeChunkLOD-26.3/issues"
+	},
+	"license": "LGPL-3.0",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.novz1221.crude_chunks.CrudeChunksMod"
+		]
+	},
+	"mixins": [
+		"crude_chunks.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25"
+	}
+}

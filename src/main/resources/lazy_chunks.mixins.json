@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.rizen.lazy_chunks.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "accessor.IBlockableEventLoopAccessor",
+    "PacketProcessorMixin",
+    "BlockableEventLoopMixin",
+    "DebugScreenEntriesMixin",
+    "DebugScreenEntryListMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

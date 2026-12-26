@@ -1,0 +1,55 @@
+# Build the Minecraft 26.3 Fabric port on GitHub Actions (no local build needed).
+name: build (26.3-fabric)
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build
+        run: ./gradlew build --stacktrace
+
+      - name: Inspect 26.3 chunk renderer classes
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          MC_JAR=$(find "$HOME/.gradle/caches/fabric-loom" -name 'minecraft-merged-deobf-26.3.jar' 2>/dev/null | head -n1)
+          echo "MC_JAR=$MC_JAR"
+          if [ -n "$MC_JAR" ]; then
+            echo "=== chunk renderer classes ==="
+            jar tf "$MC_JAR" | grep -E '^net/minecraft/client/renderer/chunk/|^net/minecraft/client/renderer/Chunk|ClientChunk' | sort
+            echo "=== ChunkRenderDispatcher ==="
+            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderDispatcher'
+            echo "=== ChunkRenderDispatcher$RenderChunk ==="
+            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderDispatcher$RenderChunk'
+            echo "=== ChunkRenderRebuildTask ==="
+            javap -p -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.ChunkRenderRebuildTask'
+            echo "=== LevelRenderer chunk methods ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -iE 'chunk|section|rebuild|renderLevel'
+          fi
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: crude-chunks-26.3-fabric
+          path: build/libs/*.jar
+          if-no-files-found: error
