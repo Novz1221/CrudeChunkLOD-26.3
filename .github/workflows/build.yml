@@ -52,10 +52,12 @@ jobs:
               echo "=== $c ==="
               javap -p -cp "$MC_JAR" "$c"
             done
-            echo "=== CompileTask.doTask bytecode ==="
-            javap -p -c -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$CompileTask' | sed -n '/doTask/,/public void cancel/p' | head -90
-            echo "=== SectionCompiler.compile head bytecode ==="
-            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.chunk.SectionCompiler | sed -n '/public net.minecraft.client.renderer.chunk.SectionCompiler\$Results compile/,/private com.mojang.blaze3d.vertex.BufferBuilder getOrBeginLayer/p' | head -80
+            echo "=== LevelRenderer.compileSections bytecode ==="
+            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | sed -n '/private void compileSections/,/private void scheduleTranslucentSectionResort/p' | head -180
+            echo "=== RenderSection.setSectionNode bytecode ==="
+            javap -p -c -cp "$MC_JAR" 'net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection' | sed -n '/public void setSectionNode/,/public net.minecraft.client.renderer.chunk.SectionMesh getSectionMesh/p'
+            echo "=== ClientChunkCache.replaceWithPacketData signature ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.multiplayer.ClientChunkCache | grep replaceWithPacketData
           fi
 
       - name: Upload mod jar
