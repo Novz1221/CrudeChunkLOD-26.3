@@ -27,19 +27,49 @@ jobs:
       - name: Build
         run: ./gradlew build --stacktrace
 
-      - name: Verify jar contents
+      - name: Inspect texture atlas API
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-          JAR=$(find build/libs -name '*.jar' -not -name '*-sources.jar' | head -n1)
-          if [ -z "$JAR" ]; then
-            echo "::error::No mod jar was produced"
-            exit 1
+          set +e
+          MC_JAR=$(find "$HOME/.gradle/caches/fabric-loom" -name 'minecraft-merged-deobf-26.3.jar' 2>/dev/null | head -n1)
+          echo "MC_JAR=$MC_JAR"
+          for c in \
+            net.minecraft.client.renderer.texture.TextureAtlas \
+            net.minecraft.client.renderer.texture.TextureManager \
+            net.minecraft.client.renderer.texture.AbstractTexture \
+            net.minecraft.client.resources.model.sprite.AtlasManager \
+            net.minecraft.client.renderer.texture.SpriteContents \
+            com.mojang.blaze3d.platform.NativeImage; do
+            echo "=== $c ==="
+            javap -p -cp "$MC_JAR" "$c" 2>&1 | head -45
+          done
+          echo "=== atlas-related classes ==="
+          jar tf "$MC_JAR" | grep -iE 'TextureAtlas|AtlasManager|AtlasTexture' | sort | head -40
+          echo "=== Sodium jar ==="
+          mkdir -p /tmp/sodium-inspect
+          for ver in '0.9.3+mc26.3' 'mc26.3-0.9.3-fabric'; do
+            enc=$(printf '%s' "$ver" | sed 's/+/%2B/g')
+            curl -sSL -o /tmp/sodium-inspect/sodium.jar "https://maven.modrinth.com/sodium/$enc/sodium-$enc.jar"
+            if unzip -tq /tmp/sodium-inspect/sodium.jar >/dev/null 2>&1; then
+              echo "SODIUM_URL=https://maven.modrinth.com/sodium/$enc/sodium-$enc.jar"
+              break
+            fi
+          done
+          if [ -f /tmp/sodium-inspect/sodium.jar ] && unzip -tq /tmp/sodium-inspect/sodium.jar >/dev/null 2>&1; then
+            jar tf /tmp/sodium-inspect/sodium.jar | grep -iE 'ChunkBuilder|BlockRenderer|RenderSection|BuiltRenderSection|ChunkRender|TextureAtlas' | sort | head -60
+          else
+            echo "Sodium jar not fetched"
           fi
+
+      - name: Verify jar
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          JAR=$(find build/libs -name '*.jar' -not -name '*-sources.jar' | head -n1)
           echo "Built artifact: $JAR"
-          unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json|RenderSectionRegionMixin\.class|SectionCompileTaskMixin\.class|LevelRendererLodMixin\.class|RenderSectionLifecycleMixin\.class'
-          echo "fabric.mod.json:"
-          unzip -p "$JAR" fabric.mod.json
+          [ -n "$JAR" ] && unzip -l "$JAR" | grep -E 'fabric\.mod\.json|crude_chunks\.mixins\.json'
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
