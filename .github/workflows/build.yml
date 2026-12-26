@@ -40,10 +40,14 @@ jobs:
           if [ -n "$MC_JAR" ]; then
             echo "=== compileSections callers in LevelRenderer ==="
             javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.LevelRenderer | grep -B10 -A3 'compileSections:(' | head -50
-            echo "=== setSectionNode callers in ViewArea ==="
-            javap -p -c -cp "$MC_JAR" net.minecraft.client.renderer.ViewArea | grep -B6 -A3 'setSectionNode' | head -40
-            echo "=== ClientChunkCache.replaceWithPacketData bytecode ==="
-            javap -p -c -cp "$MC_JAR" net.minecraft.client.multiplayer.ClientChunkCache | sed -n '/public net.minecraft.world.level.chunk.LevelChunk replaceWithPacketData/,/public void tick/p' | grep -E 'Method|Field' | head -40
+            echo "=== classes containing setSectionNode ==="
+            for cls in $(jar tf "$MC_JAR" | grep '^net/minecraft/client/.*\.class$'); do
+              unzip -p "$MC_JAR" "$cls" | grep -aq 'setSectionNode' && echo "$cls"
+            done
+            echo "=== RotatingSectionStorage ==="
+            javap -p -cp "$MC_JAR" net.minecraft.client.RotatingSectionStorage
+            echo "=== ClientLevel.onChunkLoaded bytecode ==="
+            javap -p -c -cp "$MC_JAR" net.minecraft.client.multiplayer.ClientLevel | sed -n '/public void onChunkLoaded/,/public /p' | head -50
           fi
 
       - name: Upload mod jar
