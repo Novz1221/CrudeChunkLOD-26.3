@@ -3,7 +3,12 @@
   "minVersion": "0.8",
   "package": "com.novz1221.crude_chunks.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [],
+  "client": [
+    "RenderSectionLifecycleMixin",
+    "SectionCompileTaskMixin",
+    "RenderSectionRegionMixin",
+    "LevelRendererLodMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

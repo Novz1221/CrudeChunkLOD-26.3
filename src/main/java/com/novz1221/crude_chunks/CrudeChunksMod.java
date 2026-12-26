@@ -10,6 +10,8 @@ public class CrudeChunksMod implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		LOGGER.info("CrudeChunkLOD initialized");
+		CrudeChunksConfig config = CrudeChunksConfig.getInstance();
+		LOGGER.info("CrudeChunkLOD loaded (enabled={}, voxelSize={}, crudeDuration={}s, teleportDuration={}s)",
+				config.enabled, config.voxelSize, config.crudeDurationSeconds, config.teleportDurationSeconds);
 	}
 }
